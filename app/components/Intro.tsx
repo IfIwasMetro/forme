@@ -4,6 +4,8 @@ import gsap from "gsap";
 import Cube from "../components/Cube";
 import { CIRCLE, TRIANGLE, SQUARE } from "../lib/shapes";
 
+const S = 40; // shape and cube size in px, change this to resize
+
 export default function Intro() {
   const root = useRef<HTMLDivElement>(null);
   const name = useRef<HTMLSpanElement>(null);
@@ -12,8 +14,11 @@ export default function Intro() {
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
+    const inner = cube.current!.querySelector("[data-cube-inner]") as HTMLElement;
 
     const ctx = gsap.context(() => {
+      gsap.set(inner, { z: -S / 2, rotationX: 0, rotationY: 0 });
+
       gsap
         .timeline({
           onComplete: () => {
@@ -29,10 +34,10 @@ export default function Intro() {
         .to(shape.current, { clipPath: TRIANGLE, duration: 0.6, ease: "power2.inOut" }, "morph")
         .to(shape.current, { clipPath: SQUARE, duration: 0.6, ease: "power2.inOut" }, "morph+=0.7")
         .to(shape.current, { rotation: 360, duration: 1.3, ease: "power1.inOut" }, "morph")
-        .to(shape.current, { opacity: 0, duration: 0.2 })
-        .fromTo(cube.current, { opacity: 0, scale: 0.85 },
-          { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, "<")
-        .to({}, { duration: 1.1 })
+        .set(shape.current, { opacity: 0 })
+        .set(cube.current, { opacity: 1 })
+        .to(inner, { rotationX: -25, rotationY: 405, duration: 1.2, ease: "power3.out" })
+        .to({}, { duration: 0.5 })
         .to(root.current, { yPercent: -100, duration: 0.9, ease: "power4.inOut" });
     }, root);
 
@@ -48,14 +53,14 @@ export default function Intro() {
       className="fixed inset-0 z-50 flex items-center justify-center bg-black"
     >
       <div className="flex items-center gap-5">
-        <div className="relative size-14">
+        <div className="relative" style={{ width: S, height: S }}>
           <div
             ref={shape}
             className="absolute inset-0 bg-cobalt opacity-0"
             style={{ clipPath: CIRCLE }}
           />
           <div ref={cube} className="absolute inset-0 opacity-0">
-            <Cube size={56} />
+            <Cube size={S} spin={false} />
           </div>
         </div>
         <span ref={name} className="opacity-0 text-5xl tracking-tight text-white">

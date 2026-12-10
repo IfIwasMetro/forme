@@ -10,7 +10,6 @@ body {
 }
 
 @keyframes cube-spin {
-  from { transform: rotateX(-25deg) rotateY(0deg); }
-  to { transform: rotateX(-25deg) rotateY(360deg); }
+  from { transform: translateZ(calc(var(--half) * -1)) rotateX(-25deg) rotateY(0deg); }
+  to   { transform: translateZ(calc(var(--half) * -1)) rotateX(-25deg) rotateY(360deg); }
 }
-.cube-spin { animation: cube-spin 8s linear infinite; }
