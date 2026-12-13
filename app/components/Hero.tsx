@@ -27,23 +27,25 @@ export default function Hero() {
   }, []);
 
   return (
-    <section className="min-h-svh bg-black px-4 pb-6 pt-24 md:px-8">
-      {/* the frame: the video lives inside it instead of filling the screen */}
-      <div className="relative h-[calc(100svh-7.5rem)] overflow-hidden rounded-2xl bg-neutral-900">
-        <video
-          ref={ref}
-          src={VIDEO}
-          muted
-          loop
-          playsInline
-          preload="auto"
-          onError={(e) =>
-            console.warn("Video failed to load:", VIDEO, "error code", e.currentTarget.error?.code)
-          }
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-black/20" />
-      </div>
+    <section className="relative h-svh w-full overflow-hidden bg-black">
+      <video
+        ref={ref}
+        src={VIDEO}
+        muted
+        loop
+        playsInline
+        preload="auto"
+        onError={(e) =>
+          console.warn("Video failed to load:", VIDEO, "error code", e.currentTarget.error?.code)
+        }
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+
+      {/* light wash over the whole video */}
+      <div className="absolute inset-0 bg-black/20" />
+
+      {/* soft dark fade at the top so the logo stays readable */}
+      <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/50 to-transparent" />
     </section>
   );
 }
