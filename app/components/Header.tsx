@@ -1,4 +1,5 @@
 import Cube from "./Cube";
+import MenuOverlay from "./MenuOverlay";
 
 const LINKS = ["Work", "About", "Contact"];
 
@@ -12,12 +13,13 @@ export default function Header() {
 
       {/* Text layer: the blend mode flips its color against whatever is behind it */}
       <header className="fixed inset-x-0 top-0 z-40 mix-blend-difference">
-        <div className="grid grid-cols-12 items-center px-6 pt-6 text-white md:px-10">
-          <a href="#" className="col-span-6 pl-9 text-xl tracking-tight md:col-span-6">
+        {/* extra right padding on wide screens leaves room for the Menu button */}
+        <div className="grid grid-cols-12 items-center px-6 pt-6 text-white md:pl-10 md:pr-28">
+          <a href="#" className="col-span-6 pl-9 text-xl tracking-tight">
             forme
           </a>
 
-          <nav className="col-span-4 hidden text-lg md:block">
+          <nav className="col-span-3 hidden text-lg md:block">
             {LINKS.map((label, i) => (
               <span key={label}>
                 <a
@@ -33,12 +35,15 @@ export default function Header() {
 
           <a
             href="#contact"
-            className="col-span-6 text-right text-lg underline-offset-4 hover:underline md:col-span-2"
+            className="col-span-3 hidden text-right text-lg underline-offset-4 hover:underline md:block"
           >
-            Let&apos;s talk
+            Let’s talk
           </a>
         </div>
       </header>
+
+      {/* Menu button and full-screen overlay */}
+      <MenuOverlay links={LINKS} />
     </>
   );
 }
