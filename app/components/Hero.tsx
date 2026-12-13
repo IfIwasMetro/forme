@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-const VIDEO = "/videos/hero-4.mp4";
+const VIDEO = "/videos/hero-1.mp4";
 
 export default function Hero() {
   const ref = useRef<HTMLVideoElement>(null);
