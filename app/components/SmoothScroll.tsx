@@ -8,7 +8,8 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
-    const lenis = new Lenis({ lerp: 0.08 });
+    // anchors: true makes #links glide to their section
+    const lenis = new Lenis({ lerp: 0.08, anchors: true });
 
     // Hold scrolling until the intro lifts
     lenis.stop();
