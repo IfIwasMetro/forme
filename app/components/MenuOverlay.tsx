@@ -97,7 +97,7 @@ export default function MenuOverlay({ links }: { links: MenuLink[] }) {
       <div
         ref={overlay}
         aria-hidden={!open}
-        className="invisible fixed inset-0 z-[45] flex flex-col bg-black px-6 pb-8 pt-6 text-white md:px-10"
+        className="invisible fixed inset-0 z-45 flex flex-col bg-black px-6 pb-8 pt-6 text-white md:px-10"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">

@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { prefersReducedMotion } from "../lib/motion";
 
-const VIDEO = "/videos/hero-1.mp4";
+// The loop: each video plays once, then the next one fades in.
+// After the last one, it starts again from the first.
+const VIDEOS = ["/videos/loop-1.mp4", "/videos/loop-2.mp4", "/videos/loop-3.mp4"];
 
 // Placeholder copy, change these freely
 const LINES = ["Backend & AI", "built like art."];
@@ -15,13 +17,24 @@ const DRIFT = 16;
 
 export default function Hero() {
   const root = useRef<HTMLElement>(null);
-  const ref = useRef<HTMLVideoElement>(null);
+  const videos = useRef<(HTMLVideoElement | null)[]>([]);
+  const activeRef = useRef(0);
+  const [active, setActive] = useState(0);
+  const [started, setStarted] = useState(false);
 
+  // Keep a copy of "active" that event handlers can read
   useEffect(() => {
-    const v = ref.current;
+    activeRef.current = active;
+  }, [active]);
+
+  // Setup, headline reveal, parallax, and the signal from the intro
+  useEffect(() => {
+    videos.current.forEach((v) => {
+      if (v) v.muted = true;
+    });
+
     const section = root.current;
-    if (!v || !section) return;
-    v.muted = true;
+    if (!section) return;
 
     // Reduced motion: no autoplay, no parallax, headline simply visible
     if (prefersReducedMotion()) return;
@@ -42,7 +55,7 @@ export default function Hero() {
         scrub: true,
       };
 
-      // The video lags behind the page
+      // The videos lag behind the page
       gsap.to("[data-parallax]", { yPercent: DRIFT, ease: "none", scrollTrigger });
 
       // The headline drifts up a little faster than the page
@@ -50,14 +63,7 @@ export default function Hero() {
     }, section);
 
     const start = () => {
-      v.currentTime = 0;
-      v.play().catch((err) => {
-        console.warn("Video play blocked:", err.name, err.message);
-        const retry = () => v.play().catch(() => {});
-        window.addEventListener("pointerdown", retry, { once: true });
-        window.addEventListener("touchstart", retry, { once: true });
-      });
-
+      setStarted(true);
       gsap.to(lines, {
         yPercent: 0,
         duration: 1.2,
@@ -75,36 +81,68 @@ export default function Hero() {
     };
   }, []);
 
+  // Play the active video from the start; pause the others once the fade is over
+  useEffect(() => {
+    if (!started) return;
+
+    const current = videos.current[active];
+    if (current) {
+      current.currentTime = 0;
+      current.play().catch((err) => {
+        console.warn("Video play blocked:", err.name, err.message);
+        const retry = () => {
+          if (videos.current[activeRef.current] === current) current.play().catch(() => {});
+        };
+        window.addEventListener("pointerdown", retry, { once: true });
+        window.addEventListener("touchstart", retry, { once: true });
+      });
+    }
+
+    const id = window.setTimeout(() => {
+      videos.current.forEach((v, i) => {
+        if (v && i !== active) v.pause();
+      });
+    }, 900);
+    return () => window.clearTimeout(id);
+  }, [active, started]);
+
   return (
     <section ref={root} className="relative h-svh w-full overflow-hidden bg-black">
       {/* taller than the section so there is room to drift */}
       <div data-parallax className="absolute inset-x-0 top-0 h-[120%]">
-        <video
-          ref={ref}
-          src={VIDEO}
-          muted
-          loop
-          playsInline
-          preload="auto"
-          onError={(e) =>
-            console.warn("Video failed to load:", VIDEO, "error code", e.currentTarget.error?.code)
-          }
-          className="h-full w-full object-cover"
-        />
+        {VIDEOS.map((src, i) => (
+          <video
+            key={src}
+            ref={(el) => {
+              videos.current[i] = el;
+            }}
+            src={src}
+            muted
+            playsInline
+            preload={i === active || i === (active + 1) % VIDEOS.length ? "auto" : "metadata"}
+            onEnded={() => setActive((a) => (a === i ? (a + 1) % VIDEOS.length : a))}
+            onError={(e) =>
+              console.warn("Video failed to load:", src, "error code", e.currentTarget.error?.code)
+            }
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
+              i === active ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        ))}
       </div>
 
       {/* light wash over the whole video */}
       <div className="absolute inset-0 bg-black/20" />
 
       {/* soft dark fade at the bottom so the headline stays readable */}
-      <div className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-black/60 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/60 to-transparent" />
 
       {/* headline */}
       <div
         data-headline
         className="absolute inset-x-0 bottom-0 z-10 px-6 pb-8 md:px-10 md:pb-12"
       >
-        <h1 className="font-display text-[clamp(2.75rem,10vw,9rem)] font-normal leading-[0.9] tracking-tight text-white">
+        <h1 className="font-display text-[clamp(3rem,10vw,9rem)] font-normal leading-[0.9] tracking-tight text-white">
           {LINES.map((line, i) => (
             <span key={line} className="block overflow-hidden pb-[0.1em]">
               <span data-line className="block">
