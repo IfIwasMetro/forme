@@ -38,6 +38,9 @@ export default function Intro() {
         .set(cube.current, { opacity: 1 })
         .to(inner, { rotationX: -25, rotationY: 405, duration: 1.2, ease: "power3.out" })
         .to({}, { duration: 0.5 })
+        .add(() => {
+          window.dispatchEvent(new Event("intro:done"));
+        })
         .to(root.current, { yPercent: -100, duration: 0.9, ease: "power4.inOut" });
     }, root);
 
