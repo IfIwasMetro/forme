@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import Cube from "./Cube";
 import { prefersReducedMotion } from "../lib/motion";
@@ -20,7 +19,6 @@ export default function MenuOverlay({ links }: { links: MenuLink[] }) {
   const overlay = useRef<HTMLDivElement>(null);
   const tl = useRef<gsap.core.Timeline | null>(null);
   const [open, setOpen] = useState(false);
-  const router = useRouter();
 
   // Build the open animation once, paused
   useEffect(() => {
@@ -79,7 +77,7 @@ export default function MenuOverlay({ links }: { links: MenuLink[] }) {
       if (href.startsWith("#") || window.location.pathname === "/") {
         window.dispatchEvent(new CustomEvent("scroll:to", { detail: hash }));
       } else {
-        router.push(href);
+        window.dispatchEvent(new CustomEvent("page:go", { detail: href }));
       }
     }, 450);
   };

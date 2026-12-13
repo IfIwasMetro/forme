@@ -97,7 +97,7 @@ export default function Hero() {
       <div className="absolute inset-0 bg-black/20" />
 
       {/* soft dark fade at the bottom so the headline stays readable */}
-      <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/60 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-black/60 to-transparent" />
 
       {/* headline */}
       <div

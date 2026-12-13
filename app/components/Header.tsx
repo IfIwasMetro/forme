@@ -12,7 +12,7 @@ export default function Header() {
   return (
     <>
       {/* The cube sits on its own layer so it keeps its cobalt color */}
-      <div className="fixed left-6 top-[27px] z-40 md:left-10" aria-hidden>
+      <div className="fixed left-6 top-6.75 z-40 md:left-10" aria-hidden>
         <Cube size={22} />
       </div>
 

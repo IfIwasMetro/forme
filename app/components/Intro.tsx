@@ -27,9 +27,16 @@ export default function Intro() {
     if (prefersReducedMotion() || hasPlayed) {
       hasPlayed = true;
       gsap.set(root.current, { display: "none" });
-      const id = window.setTimeout(() => {
-        window.dispatchEvent(new Event("intro:done"));
-      }, 0);
+
+      const fire = () => window.dispatchEvent(new Event("intro:done"));
+
+      // Arriving through a page transition: wait until the wipe starts lifting
+      if (document.documentElement.getAttribute("data-transitioning") === "true") {
+        window.addEventListener("transition:reveal", fire, { once: true });
+        return () => window.removeEventListener("transition:reveal", fire);
+      }
+
+      const id = window.setTimeout(fire, 0);
       return () => window.clearTimeout(id);
     }
 

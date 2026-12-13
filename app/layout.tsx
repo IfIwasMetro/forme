@@ -5,6 +5,7 @@ import "./globals.css";
 import SmoothScroll from "./components/SmoothScroll";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import PageTransition from "./components/PageTransition";
 
 // Swap this for your own domain once you have one
 const SITE_URL = "https://forme-ten-brown.vercel.app";
@@ -66,6 +67,7 @@ export default function RootLayout({
           <Header />
           {children}
           <Footer />
+          <PageTransition />
         </SmoothScroll>
       </body>
     </html>
