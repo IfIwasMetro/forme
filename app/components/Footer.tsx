@@ -1,13 +1,17 @@
+import Link from "next/link";
+
 const EMAIL = "hello@example.com"; // placeholder, swap for your real email
 
-const COLUMNS = [
+type FooterLink = { label: string; href: string; internal?: boolean };
+
+const COLUMNS: { title: string; span: string; links: FooterLink[] }[] = [
   {
     title: "Menu",
     span: "col-span-2 md:col-span-6",
     links: [
-      { label: "Work", href: "#work" },
-      { label: "About", href: "#about" },
-      { label: "Contact", href: "#contact" },
+      { label: "Work", href: "/#work", internal: true },
+      { label: "About", href: "/#about", internal: true },
+      { label: "Contact", href: "#contact", internal: true },
     ],
   },
   {
@@ -30,6 +34,8 @@ const COLUMNS = [
   },
 ];
 
+const LINK_CLASS = "underline-offset-4 hover:underline";
+
 export default function Footer() {
   return (
     <footer id="contact" className="bg-white px-6 pb-8 pt-20 text-black md:px-10">
@@ -40,9 +46,15 @@ export default function Footer() {
             <ul className="mt-3 text-lg leading-snug">
               {col.links.map((l) => (
                 <li key={l.label}>
-                  <a href={l.href} className="underline-offset-4 hover:underline">
-                    {l.label}
-                  </a>
+                  {l.internal ? (
+                    <Link href={l.href} className={LINK_CLASS}>
+                      {l.label}
+                    </Link>
+                  ) : (
+                    <a href={l.href} className={LINK_CLASS}>
+                      {l.label}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>

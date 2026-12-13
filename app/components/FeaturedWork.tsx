@@ -1,18 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { prefersReducedMotion } from "../lib/motion";
-
-type Project = { words: string[]; block?: boolean; href: string };
-
-// Placeholder projects, swap these for real ones later
-const PROJECTS: Project[] = [
-  { words: ["Ledgerline API"], href: "#" },
-  { words: ["Orbit", "Assistant"], block: true, href: "#" },
-  { words: ["Atlas Pipeline"], href: "#" },
-  { words: ["Taskboard"], href: "#" },
-];
+import { PROJECTS } from "../lib/project";
 
 export default function FeaturedWork() {
   const root = useRef<HTMLElement>(null);
@@ -51,9 +43,9 @@ export default function FeaturedWork() {
 
       <ul onMouseLeave={() => setActive(null)}>
         {PROJECTS.map((p, i) => (
-          <li key={p.words.join(" ")} className="border-b border-black">
-            <a
-              href={p.href}
+          <li key={p.slug} className="border-b border-black">
+            <Link
+              href={`/work/${p.slug}`}
               onMouseEnter={() => setActive(i)}
               className={`block py-3 text-center font-display text-[clamp(3rem,9vw,8.5rem)] leading-none tracking-tight transition-opacity duration-300 md:py-4 ${
                 active !== null && active !== i ? "opacity-30" : "opacity-100"
@@ -71,7 +63,7 @@ export default function FeaturedWork() {
                   {p.words[1]}
                 </span>
               </span>
-            </a>
+            </Link>
           </li>
         ))}
       </ul>

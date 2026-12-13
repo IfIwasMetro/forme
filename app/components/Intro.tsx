@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import Cube from "./Cube";
 import { CIRCLE, TRIANGLE, SQUARE } from "../lib/shapes";
@@ -7,15 +7,25 @@ import { prefersReducedMotion } from "../lib/motion";
 
 const S = 40; // shape and cube size in px, change this to resize
 
+// Lives for as long as the page is open: the intro plays once per page load,
+// not every time you come back to the home page
+let hasPlayed = false;
+
 export default function Intro() {
   const root = useRef<HTMLDivElement>(null);
   const name = useRef<HTMLSpanElement>(null);
   const shape = useRef<HTMLDivElement>(null);
   const cube = useRef<HTMLDivElement>(null);
 
+  // Runs before the first paint: on a return visit, hide the overlay so it never flashes
+  useLayoutEffect(() => {
+    if (hasPlayed) gsap.set(root.current, { display: "none" });
+  }, []);
+
   useEffect(() => {
-    // Reduced motion: skip the intro and open the page straight away
-    if (prefersReducedMotion()) {
+    // Skip the intro: reduced motion, or it already played on this page load
+    if (prefersReducedMotion() || hasPlayed) {
+      hasPlayed = true;
       gsap.set(root.current, { display: "none" });
       const id = window.setTimeout(() => {
         window.dispatchEvent(new Event("intro:done"));
@@ -23,6 +33,7 @@ export default function Intro() {
       return () => window.clearTimeout(id);
     }
 
+    window.dispatchEvent(new Event("intro:start"));
     document.body.style.overflow = "hidden";
     const inner = cube.current!.querySelector("[data-cube-inner]") as HTMLElement;
 
@@ -32,6 +43,7 @@ export default function Intro() {
       gsap
         .timeline({
           onComplete: () => {
+            hasPlayed = true;
             document.body.style.overflow = "";
             gsap.set(root.current, { display: "none" });
           },

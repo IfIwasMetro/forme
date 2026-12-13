@@ -30,25 +30,49 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       };
     }
 
-    // anchors: true makes #links glide to their section
-    const lenis = new Lenis({ lerp: 0.08, anchors: true });
+    const lenis = new Lenis({ lerp: 0.08 });
 
-    // Hold scrolling until the intro lifts
-    lenis.stop();
+    // The intro plays on the home page, so hold scrolling until it lifts
+    if (window.location.pathname === "/") lenis.stop();
+    const hold = () => lenis.stop();
     const start = () => lenis.start();
+    window.addEventListener("intro:start", hold);
     window.addEventListener("intro:done", start);
 
     // The menu overlay pauses scrolling while it is open
-    const pause = () => lenis.stop();
-    const resume = () => lenis.start();
-    window.addEventListener("menu:open", pause);
-    window.addEventListener("menu:close", resume);
+    window.addEventListener("menu:open", hold);
+    window.addEventListener("menu:close", start);
 
     // Anything can ask the page to glide to a section
     const scrollTo = (e: Event) => {
       lenis.scrollTo((e as CustomEvent<string>).detail);
     };
     window.addEventListener("scroll:to", scrollTo);
+
+    // Links to a #section on the current page glide instead of jumping
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const a = (e.target as Element | null)?.closest?.("a") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.hasAttribute("data-native")) return;
+
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+
+      if (url.pathname === window.location.pathname && url.hash) {
+        const target = document.querySelector<HTMLElement>(url.hash);
+        if (target) {
+          e.preventDefault();
+          e.stopPropagation();
+          lenis.scrollTo(target);
+          window.history.pushState(null, "", url.hash);
+        }
+      } else if (a.getAttribute("href") === "/" && window.location.pathname === "/") {
+        e.preventDefault();
+        e.stopPropagation();
+        lenis.scrollTo(0);
+      }
+    };
+    document.addEventListener("click", onClick, true);
 
     // Keep GSAP's scroll animations in sync with Lenis
     lenis.on("scroll", ScrollTrigger.update);
@@ -57,10 +81,12 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     gsap.ticker.lagSmoothing(0);
 
     return () => {
+      window.removeEventListener("intro:start", hold);
       window.removeEventListener("intro:done", start);
-      window.removeEventListener("menu:open", pause);
-      window.removeEventListener("menu:close", resume);
+      window.removeEventListener("menu:open", hold);
+      window.removeEventListener("menu:close", start);
       window.removeEventListener("scroll:to", scrollTo);
+      document.removeEventListener("click", onClick, true);
       gsap.ticker.remove(tick);
       lenis.destroy();
     };

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import Cube from "./Cube";
 import { prefersReducedMotion } from "../lib/motion";
@@ -13,10 +14,13 @@ const SOCIAL = [
   { label: "Instagram", href: "https://instagram.com" },
 ];
 
-export default function MenuOverlay({ links }: { links: string[] }) {
+type MenuLink = { label: string; href: string };
+
+export default function MenuOverlay({ links }: { links: MenuLink[] }) {
   const overlay = useRef<HTMLDivElement>(null);
   const tl = useRef<gsap.core.Timeline | null>(null);
   const [open, setOpen] = useState(false);
+  const router = useRouter();
 
   // Build the open animation once, paused
   useEffect(() => {
@@ -69,9 +73,14 @@ export default function MenuOverlay({ links }: { links: string[] }) {
   const go = (e: React.MouseEvent, href: string) => {
     e.preventDefault();
     toggle(false);
-    // glide to the section while the menu is closing
+    // wait for the menu to start closing, then move
     window.setTimeout(() => {
-      window.dispatchEvent(new CustomEvent("scroll:to", { detail: href }));
+      const hash = href.slice(href.indexOf("#"));
+      if (href.startsWith("#") || window.location.pathname === "/") {
+        window.dispatchEvent(new CustomEvent("scroll:to", { detail: hash }));
+      } else {
+        router.push(href);
+      }
     }, 450);
   };
 
@@ -108,31 +117,29 @@ export default function MenuOverlay({ links }: { links: string[] }) {
         </div>
 
         <ul className="mt-12 flex-1 md:mt-16">
-          {links.map((label, i) => {
-            const href = `#${label.toLowerCase()}`;
-            return (
-              <li key={label} className="border-b border-white/25">
-                <a
-                  href={href}
-                  onClick={(e) => go(e, href)}
-                  tabIndex={open ? 0 : -1}
-                  className="flex items-baseline gap-4 py-3 md:gap-8 md:py-4"
-                >
-                  <span className="text-sm text-white/60">
-                    {String(i + 1).padStart(2, "0")}
+          {links.map((link, i) => (
+            <li key={link.label} className="border-b border-white/25">
+              <a
+                href={link.href}
+                data-native
+                onClick={(e) => go(e, link.href)}
+                tabIndex={open ? 0 : -1}
+                className="flex items-baseline gap-4 py-3 md:gap-8 md:py-4"
+              >
+                <span className="text-sm text-white/60">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="block overflow-hidden pb-[0.1em]">
+                  <span
+                    data-item
+                    className="block font-display text-[clamp(3.5rem,15vw,9rem)] leading-none tracking-tight"
+                  >
+                    {link.label}
                   </span>
-                  <span className="block overflow-hidden pb-[0.1em]">
-                    <span
-                      data-item
-                      className="block font-display text-[clamp(3.5rem,15vw,9rem)] leading-none tracking-tight"
-                    >
-                      {label}
-                    </span>
-                  </span>
-                </a>
-              </li>
-            );
-          })}
+                </span>
+              </a>
+            </li>
+          ))}
         </ul>
 
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 text-lg">
