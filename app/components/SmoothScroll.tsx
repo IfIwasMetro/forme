@@ -3,10 +3,32 @@ import { useEffect } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { prefersReducedMotion } from "../lib/motion";
 
 export default function SmoothScroll({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
+
+    // Reduced motion: plain native scrolling, no smoothing
+    if (prefersReducedMotion()) {
+      const lock = () => {
+        document.documentElement.style.overflow = "hidden";
+      };
+      const unlock = () => {
+        document.documentElement.style.overflow = "";
+      };
+      const jump = (e: Event) => {
+        document.querySelector((e as CustomEvent<string>).detail)?.scrollIntoView();
+      };
+      window.addEventListener("menu:open", lock);
+      window.addEventListener("menu:close", unlock);
+      window.addEventListener("scroll:to", jump);
+      return () => {
+        window.removeEventListener("menu:open", lock);
+        window.removeEventListener("menu:close", unlock);
+        window.removeEventListener("scroll:to", jump);
+      };
+    }
 
     // anchors: true makes #links glide to their section
     const lenis = new Lenis({ lerp: 0.08, anchors: true });

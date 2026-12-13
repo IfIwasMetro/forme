@@ -1,11 +1,15 @@
 "use client";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
+import { prefersReducedMotion } from "../lib/motion";
 
 export default function Marquee() {
   const track = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // Reduced motion: leave the band still
+    if (prefersReducedMotion()) return;
+
     const ctx = gsap.context(() => {
       gsap.to(track.current, {
         xPercent: -50,

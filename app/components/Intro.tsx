@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
-import Cube from "../components/Cube";
+import Cube from "./Cube";
 import { CIRCLE, TRIANGLE, SQUARE } from "../lib/shapes";
+import { prefersReducedMotion } from "../lib/motion";
 
 const S = 40; // shape and cube size in px, change this to resize
 
@@ -13,6 +14,15 @@ export default function Intro() {
   const cube = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // Reduced motion: skip the intro and open the page straight away
+    if (prefersReducedMotion()) {
+      gsap.set(root.current, { display: "none" });
+      const id = window.setTimeout(() => {
+        window.dispatchEvent(new Event("intro:done"));
+      }, 0);
+      return () => window.clearTimeout(id);
+    }
+
     document.body.style.overflow = "hidden";
     const inner = cube.current!.querySelector("[data-cube-inner]") as HTMLElement;
 

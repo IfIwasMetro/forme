@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { prefersReducedMotion } from "../lib/motion";
 
 const VIDEO = "/videos/hero-1.mp4";
 
@@ -20,8 +21,12 @@ export default function Hero() {
     const v = ref.current;
     const section = root.current;
     if (!v || !section) return;
-    gsap.registerPlugin(ScrollTrigger);
     v.muted = true;
+
+    // Reduced motion: no autoplay, no parallax, headline simply visible
+    if (prefersReducedMotion()) return;
+
+    gsap.registerPlugin(ScrollTrigger);
 
     const lines = section.querySelectorAll("[data-line]");
 

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import Cube from "./Cube";
+import { prefersReducedMotion } from "../lib/motion";
 
 const EMAIL = "hello@example.com"; // placeholder, swap for your real email
 
@@ -23,14 +24,21 @@ export default function MenuOverlay({ links }: { links: string[] }) {
     if (!el) return;
     const items = el.querySelectorAll("[data-item]");
 
+    // Reduced motion: the same steps, but instant
+    const k = prefersReducedMotion() ? 0 : 1;
+
     gsap.set(el, { clipPath: "inset(0% 0% 100% 0%)" });
-    gsap.set(items, { yPercent: 110 });
+    gsap.set(items, { yPercent: k ? 110 : 0 });
 
     tl.current = gsap
       .timeline({ paused: true })
       .set(el, { visibility: "visible" })
-      .to(el, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.8, ease: "power4.inOut" })
-      .to(items, { yPercent: 0, duration: 0.9, ease: "power4.out", stagger: 0.08 }, "-=0.35");
+      .to(el, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.8 * k, ease: "power4.inOut" })
+      .to(
+        items,
+        { yPercent: 0, duration: 0.9 * k, ease: "power4.out", stagger: 0.08 * k },
+        k ? "-=0.35" : "+=0"
+      );
 
     return () => {
       tl.current?.kill();

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { prefersReducedMotion } from "../lib/motion";
 
 type Project = { words: string[]; block?: boolean; href: string };
 
@@ -18,6 +19,7 @@ export default function FeaturedWork() {
   const [active, setActive] = useState<number | null>(null);
 
   useEffect(() => {
+    if (prefersReducedMotion()) return;
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
