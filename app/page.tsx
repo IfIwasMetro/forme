@@ -2,6 +2,8 @@ import Intro from "./components/Intro";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
 import FeaturedWork from "./components/FeaturedWork";
+import Marquee from "./components/Marquee";
+import Footer from "./components/Footer";
 
 export default function Home() {
   return (
@@ -11,7 +13,9 @@ export default function Home() {
       <main>
         <Hero />
         <FeaturedWork />
+        <Marquee />
       </main>
+      <Footer />
     </>
   );
 }
