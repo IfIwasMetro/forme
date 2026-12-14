@@ -3,8 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import Cube from "./Cube";
 import { prefersReducedMotion } from "../lib/motion";
-
-const EMAIL = "hello@example.com"; // placeholder, swap for your real email
+import { EMAIL } from "../lib/site";
 
 // Placeholder links, swap for your real profiles
 const SOCIAL = [
@@ -73,10 +72,12 @@ export default function MenuOverlay({ links }: { links: MenuLink[] }) {
     toggle(false);
     // wait for the menu to start closing, then move
     window.setTimeout(() => {
-      const hash = href.slice(href.indexOf("#"));
-      if (href.startsWith("#") || window.location.pathname === "/") {
-        window.dispatchEvent(new CustomEvent("scroll:to", { detail: hash }));
-      } else {
+      const [path, hash] = href.split("#"); // "/#work" -> ["/", "work"]
+      const samePage = path === "" || path === window.location.pathname;
+
+      if (samePage && hash) {
+        window.dispatchEvent(new CustomEvent("scroll:to", { detail: `#${hash}` }));
+      } else if (!samePage) {
         window.dispatchEvent(new CustomEvent("page:go", { detail: href }));
       }
     }, 450);
@@ -97,7 +98,7 @@ export default function MenuOverlay({ links }: { links: MenuLink[] }) {
       <div
         ref={overlay}
         aria-hidden={!open}
-        className="invisible fixed inset-0 z-45 flex flex-col bg-black px-6 pb-8 pt-6 text-white md:px-10"
+        className="invisible fixed inset-0 z-[45] flex flex-col bg-black px-6 pb-8 pt-6 text-white md:px-10"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">

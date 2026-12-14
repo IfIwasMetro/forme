@@ -5,14 +5,14 @@ import MenuOverlay from "./MenuOverlay";
 const LINKS = [
   { label: "Work", href: "/#work" },
   { label: "About", href: "/#about" },
-  { label: "Contact", href: "#contact" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export default function Header() {
   return (
     <>
       {/* The cube sits on its own layer so it keeps its cobalt color */}
-      <div className="fixed left-6 top-6.75 z-40 md:left-10" aria-hidden>
+      <div className="fixed left-6 top-[27px] z-40 md:left-10" aria-hidden>
         <Cube size={22} />
       </div>
 
@@ -36,7 +36,7 @@ export default function Header() {
           </nav>
 
           <Link
-            href="#contact"
+            href="/contact"
             className="col-span-3 hidden text-right text-lg underline-offset-4 hover:underline md:block"
           >
             Let’s talk

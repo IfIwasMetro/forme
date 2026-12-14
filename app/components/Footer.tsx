@@ -1,6 +1,5 @@
 import Link from "next/link";
-
-const EMAIL = "hello@example.com"; // placeholder, swap for your real email
+import { EMAIL } from "../lib/site";
 
 type FooterLink = { label: string; href: string; internal?: boolean };
 
@@ -11,7 +10,7 @@ const COLUMNS: { title: string; span: string; links: FooterLink[] }[] = [
     links: [
       { label: "Work", href: "/#work", internal: true },
       { label: "About", href: "/#about", internal: true },
-      { label: "Contact", href: "#contact", internal: true },
+      { label: "Contact", href: "/contact", internal: true },
     ],
   },
   {
