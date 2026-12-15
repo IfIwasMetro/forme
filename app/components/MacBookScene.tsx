@@ -136,12 +136,17 @@ function createEyes(
     eyeMeshes,
     horizontalAxis,
     verticalAxis,
+    verticalSign,
     eyeWidth,
     eyeHeight,
   };
 }
 
-function MacBookModel() {
+function MacBookModel({
+  thinking,
+}: {
+  thinking: boolean;
+}) {
   const { scene } = useGLTF("/models/macbook.glb");
 
   const groupRef = useRef<THREE.Group>(null);
@@ -153,6 +158,7 @@ function MacBookModel() {
   const blinkAxisRef = useRef(1);
   const horizontalAxisRef = useRef(0);
   const verticalAxisRef = useRef(1);
+  const verticalSignRef = useRef(1);
 
   const pupilRestPositions = useRef<THREE.Vector3[]>([]);
   const eyeRestScales = useRef<THREE.Vector3[]>([]);
@@ -172,6 +178,7 @@ function MacBookModel() {
 
     let verticalAxis = 1;
     let horizontalAxis = 0;
+    let verticalSign = 1;
 
     let eyeWidth = 0;
     let eyeHeight = 0;
@@ -223,7 +230,7 @@ function MacBookModel() {
           (axis) => axis !== verticalAxis
         )!;
 
-        const verticalSign =
+        verticalSign =
           Math.sign(localUp.getComponent(verticalAxis)) || 1;
 
         const result = createEyes(
@@ -266,6 +273,7 @@ function MacBookModel() {
       eyeMeshes,
       horizontalAxis,
       verticalAxis,
+      verticalSign,
       eyeWidth,
       eyeHeight,
     };
@@ -281,6 +289,7 @@ function MacBookModel() {
 
     horizontalAxisRef.current = model.horizontalAxis;
     verticalAxisRef.current = model.verticalAxis;
+    verticalSignRef.current = model.verticalSign;
 
     eyeWidthRef.current = model.eyeWidth;
     eyeHeightRef.current = model.eyeHeight;
@@ -331,8 +340,10 @@ function MacBookModel() {
 
     if (!eyes || pupils.length === 0) return;
 
-    // 1. BLINKING
     const time = state.clock.elapsedTime;
+
+    // 1. BLINKING
+
     const blinkCycle = time % 5.2;
 
     const blink =
@@ -349,8 +360,6 @@ function MacBookModel() {
     );
 
     // 2. CURIOSITY
-    // The closer the cursor gets to the centre,
-    // the more both eyes gently widen.
 
     const pointerDistance = Math.sqrt(
       state.pointer.x * state.pointer.x +
@@ -372,7 +381,6 @@ function MacBookModel() {
 
       const targetScale = restScale.clone();
 
-      // Both eyes widen equally.
       setAxis(
         targetScale,
         verticalAxisRef.current,
@@ -380,7 +388,6 @@ function MacBookModel() {
           (1 + curiosityAmount)
       );
 
-      // Very subtle horizontal expansion.
       setAxis(
         targetScale,
         horizontalAxisRef.current,
@@ -395,7 +402,6 @@ function MacBookModel() {
     });
 
     // 3. PUPIL MOVEMENT
-    // Keep pupils safely inside their eye shapes.
 
     const eyeWidth = eyeWidthRef.current;
     const eyeHeight = eyeHeightRef.current;
@@ -410,7 +416,22 @@ function MacBookModel() {
       Math.max(0, eyeHeight - pupilVerticalRadius) * 0.30;
 
     const gazeX = state.pointer.x * horizontalTravel;
-    const gazeY = state.pointer.y * verticalTravel;
+
+    const pointerGazeY =
+      state.pointer.y * verticalTravel;
+
+    // 4. THINKING EXPRESSION
+    // A gentle upward gaze held for as long as thinking is active.
+
+    const thinkingOffset = thinking
+      ? verticalSignRef.current * verticalTravel * 0.35
+      : 0;
+
+    const combinedGazeY = THREE.MathUtils.clamp(
+      pointerGazeY + thinkingOffset,
+      -verticalTravel,
+      verticalTravel
+    );
 
     pupils.forEach((pupil, index) => {
       const rest = pupilRestPositions.current[index];
@@ -428,7 +449,8 @@ function MacBookModel() {
       setAxis(
         target,
         verticalAxisRef.current,
-        rest.getComponent(verticalAxisRef.current) + gazeY
+        rest.getComponent(verticalAxisRef.current) +
+          combinedGazeY
       );
 
       pupil.position.lerp(
@@ -437,7 +459,8 @@ function MacBookModel() {
       );
     });
 
-    // 4. SUBTLE EYE RESPONSE
+    // 5. SUBTLE EYE RESPONSE
+
     eyes.rotation.x = THREE.MathUtils.damp(
       eyes.rotation.x,
       state.pointer.y * 0.025,
@@ -462,7 +485,11 @@ function MacBookModel() {
   );
 }
 
-function Scene() {
+function Scene({
+  thinking,
+}: {
+  thinking: boolean;
+}) {
   return (
     <Canvas
       camera={{ position: [0, 0, 5], fov: 40 }}
@@ -487,16 +514,20 @@ function Scene() {
 
         <Environment preset="studio" />
 
-        <MacBookModel />
+        <MacBookModel thinking={thinking} />
       </Suspense>
     </Canvas>
   );
 }
 
-export default function MacBookScene() {
+export default function MacBookScene({
+  thinking = false,
+}: {
+  thinking?: boolean;
+}) {
   return (
     <div className="h-full w-full">
-      <Scene />
+      <Scene thinking={thinking} />
     </div>
   );
 }
