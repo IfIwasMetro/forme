@@ -56,9 +56,18 @@ function createEyes(
   const eyeMaterial = new THREE.MeshStandardMaterial({
     color: "#D9FFE9",
     emissive: "#9AFFC2",
-    emissiveIntensity: 1.8,
+    emissiveIntensity: 1.15,
     roughness: 0.22,
   });
+
+  const pupilMaterial = new THREE.MeshStandardMaterial({
+    color: "#173D2B",
+    roughness: 0.85,
+    metalness: 0,
+    envMapIntensity: 0.25,
+  });
+
+  const pupils: THREE.Mesh[] = [];
 
   [-1, 1].forEach((side) => {
     const eye = new THREE.Mesh(
@@ -70,24 +79,63 @@ function createEyes(
     setAxis(eye.scale, verticalAxis, eyeHeight);
     setAxis(eye.scale, normalAxis, eyeDepth);
 
-    setAxis(
-      eye.position,
-      horizontalAxis,
+    const eyeX =
       center.getComponent(horizontalAxis) +
-        side * width * 0.17
-    );
+      side * width * 0.17;
 
-    setAxis(
-      eye.position,
-      verticalAxis,
+    const eyeY =
       center.getComponent(verticalAxis) +
-        verticalSign * height * 0.12
-    );
+      verticalSign * height * 0.12;
+
+    setAxis(eye.position, horizontalAxis, eyeX);
+    setAxis(eye.position, verticalAxis, eyeY);
 
     eyeGroup.add(eye);
+
+    const pupil = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 24, 24),
+      pupilMaterial
+    );
+
+    setAxis(
+      pupil.scale,
+      horizontalAxis,
+      eyeWidth * 0.38
+    );
+
+    setAxis(
+      pupil.scale,
+      verticalAxis,
+      eyeHeight * 0.48
+    );
+
+    setAxis(
+      pupil.scale,
+      normalAxis,
+      eyeDepth * 0.5
+    );
+
+    setAxis(pupil.position, horizontalAxis, eyeX);
+    setAxis(pupil.position, verticalAxis, eyeY);
+
+    setAxis(
+      pupil.position,
+      normalAxis,
+      facePosition + eyeDepth * 1.1
+    );
+
+    eyeGroup.add(pupil);
+    pupils.push(pupil);
   });
 
-  return eyeGroup;
+  return {
+    group: eyeGroup,
+    pupils,
+    horizontalAxis,
+    verticalAxis,
+    eyeWidth,
+    eyeHeight,
+  };
 }
 
 function MacBookModel() {
@@ -95,7 +143,17 @@ function MacBookModel() {
 
   const groupRef = useRef<THREE.Group>(null);
   const eyeRef = useRef<THREE.Group>(null);
+
+  const pupilsRef = useRef<THREE.Mesh[]>([]);
+
   const blinkAxisRef = useRef(1);
+  const horizontalAxisRef = useRef(0);
+  const verticalAxisRef = useRef(1);
+
+  const pupilRestPositions = useRef<THREE.Vector3[]>([]);
+
+  const eyeWidthRef = useRef(0);
+  const eyeHeightRef = useRef(0);
 
   const model = useMemo(() => {
     const clone = scene.clone(true);
@@ -103,7 +161,13 @@ function MacBookModel() {
     const display = clone.getObjectByName("Object_123");
 
     let eyeGroup: THREE.Group | null = null;
+    let pupils: THREE.Mesh[] = [];
+
     let verticalAxis = 1;
+    let horizontalAxis = 0;
+
+    let eyeWidth = 0;
+    let eyeHeight = 0;
 
     if (display instanceof THREE.Mesh) {
       display.material = new THREE.MeshStandardMaterial({
@@ -117,11 +181,13 @@ function MacBookModel() {
       const bounds = display.geometry.boundingBox;
 
       if (bounds) {
-        clone.updateMatrixWorld(true);
-
         const size = bounds.getSize(new THREE.Vector3());
 
-        const dimensions = [size.x, size.y, size.z];
+        const dimensions = [
+          size.x,
+          size.y,
+          size.z,
+        ];
 
         const normalAxis = dimensions.indexOf(
           Math.min(...dimensions)
@@ -131,32 +197,29 @@ function MacBookModel() {
           (axis) => axis !== normalAxis
         );
 
-        // Convert world-up into the display's local orientation.
-        const worldUp = new THREE.Vector3(0, 1, 0);
+        clone.updateMatrixWorld(true);
 
         const inverseRotation = display
           .getWorldQuaternion(new THREE.Quaternion())
           .invert();
 
-        const localUp = worldUp
-          .clone()
+        const localUp = new THREE.Vector3(0, 1, 0)
           .applyQuaternion(inverseRotation);
 
-        // Find the screen axis most aligned with vertical.
         verticalAxis =
           Math.abs(localUp.getComponent(inPlaneAxes[0])) >
           Math.abs(localUp.getComponent(inPlaneAxes[1]))
             ? inPlaneAxes[0]
             : inPlaneAxes[1];
 
-        const horizontalAxis = inPlaneAxes.find(
+        horizontalAxis = inPlaneAxes.find(
           (axis) => axis !== verticalAxis
         )!;
 
         const verticalSign =
           Math.sign(localUp.getComponent(verticalAxis)) || 1;
 
-        eyeGroup = createEyes(
+        const result = createEyes(
           bounds,
           normalAxis,
           horizontalAxis,
@@ -164,12 +227,18 @@ function MacBookModel() {
           verticalSign
         );
 
-        // Attach eyes directly to the screen.
+        eyeGroup = result.group;
+        pupils = result.pupils;
+
+        eyeWidth = result.eyeWidth;
+        eyeHeight = result.eyeHeight;
+
         display.add(eyeGroup);
       }
     }
 
     const box = new THREE.Box3().setFromObject(clone);
+
     const modelSize = box.getSize(new THREE.Vector3());
 
     const maxDimension = Math.max(
@@ -185,17 +254,34 @@ function MacBookModel() {
     return {
       object: clone,
       eyeGroup,
+      pupils,
+      horizontalAxis,
       verticalAxis,
+      eyeWidth,
+      eyeHeight,
     };
   }, [scene]);
 
-  // Assign refs after React has committed the model.
   useLayoutEffect(() => {
     eyeRef.current = model.eyeGroup;
+    pupilsRef.current = model.pupils;
+
     blinkAxisRef.current = model.verticalAxis;
+
+    horizontalAxisRef.current = model.horizontalAxis;
+    verticalAxisRef.current = model.verticalAxis;
+
+    eyeWidthRef.current = model.eyeWidth;
+    eyeHeightRef.current = model.eyeHeight;
+
+    pupilRestPositions.current = model.pupils.map(
+      (pupil) => pupil.position.clone()
+    );
 
     return () => {
       eyeRef.current = null;
+      pupilsRef.current = [];
+      pupilRestPositions.current = [];
     };
   }, [model]);
 
@@ -222,26 +308,82 @@ function MacBookModel() {
     }
 
     const eyes = eyeRef.current;
+    const pupils = pupilsRef.current;
 
-    if (eyes) {
-      const cycle = state.clock.elapsedTime % 5.2;
+    if (!eyes || pupils.length === 0) return;
 
-      const blink =
-        cycle > 0.12 && cycle < 0.27
-          ? Math.sin(
-              ((cycle - 0.12) / 0.15) * Math.PI
-            )
-          : 0;
+    // Natural blinking
+    const time = state.clock.elapsedTime;
+    const blinkCycle = time % 5.2;
+
+    const blink =
+      blinkCycle > 0.12 && blinkCycle < 0.27
+        ? Math.sin(
+            ((blinkCycle - 0.12) / 0.15) * Math.PI
+          )
+        : 0;
+
+    setAxis(
+      eyes.scale,
+      blinkAxisRef.current,
+      1 - blink * 0.92
+    );
+
+    // Calculate safe pupil travel from actual eye geometry.
+    const eyeWidth = eyeWidthRef.current;
+    const eyeHeight = eyeHeightRef.current;
+
+    const pupilHorizontalRadius = eyeWidth * 0.38;
+    const pupilVerticalRadius = eyeHeight * 0.48;
+
+    const horizontalTravel =
+      Math.max(0, eyeWidth - pupilHorizontalRadius) * 0.35;
+
+    const verticalTravel =
+      Math.max(0, eyeHeight - pupilVerticalRadius) * 0.30;
+
+    const gazeX = state.pointer.x * horizontalTravel;
+    const gazeY = state.pointer.y * verticalTravel;
+
+    pupils.forEach((pupil, index) => {
+      const rest = pupilRestPositions.current[index];
+
+      if (!rest) return;
+
+      const target = rest.clone();
 
       setAxis(
-        eyes.scale,
-        blinkAxisRef.current,
-        1 - blink * 0.92
+        target,
+        horizontalAxisRef.current,
+        rest.getComponent(horizontalAxisRef.current) + gazeX
       );
 
-      eyes.rotation.x = state.pointer.y * 0.035;
-      eyes.rotation.y = state.pointer.x * 0.035;
-    }
+      setAxis(
+        target,
+        verticalAxisRef.current,
+        rest.getComponent(verticalAxisRef.current) + gazeY
+      );
+
+      pupil.position.lerp(
+        target,
+        1 - Math.exp(-delta * 5)
+      );
+    });
+
+    // Subtle eye response
+    eyes.rotation.x = THREE.MathUtils.damp(
+      eyes.rotation.x,
+      state.pointer.y * 0.025,
+      4,
+      delta
+    );
+
+    eyes.rotation.y = THREE.MathUtils.damp(
+      eyes.rotation.y,
+      state.pointer.x * 0.025,
+      4,
+      delta
+    );
   });
 
   return (
@@ -258,9 +400,15 @@ function Scene() {
     <Canvas
       camera={{ position: [0, 0, 5], fov: 40 }}
       dpr={[1, 2]}
-      gl={{ antialias: true, alpha: false }}
+      gl={{
+        antialias: true,
+        alpha: false,
+      }}
     >
-      <color attach="background" args={["#D2DED0"]} />
+      <color
+        attach="background"
+        args={["#D2DED0"]}
+      />
 
       <Suspense fallback={null}>
         <ambientLight intensity={1.5} />
