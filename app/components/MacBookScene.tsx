@@ -68,6 +68,7 @@ function createEyes(
   });
 
   const pupils: THREE.Mesh[] = [];
+  const eyeMeshes: THREE.Mesh[] = [];
 
   [-1, 1].forEach((side) => {
     const eye = new THREE.Mesh(
@@ -91,6 +92,7 @@ function createEyes(
     setAxis(eye.position, verticalAxis, eyeY);
 
     eyeGroup.add(eye);
+    eyeMeshes.push(eye);
 
     const pupil = new THREE.Mesh(
       new THREE.SphereGeometry(1, 24, 24),
@@ -131,6 +133,7 @@ function createEyes(
   return {
     group: eyeGroup,
     pupils,
+    eyeMeshes,
     horizontalAxis,
     verticalAxis,
     eyeWidth,
@@ -145,12 +148,14 @@ function MacBookModel() {
   const eyeRef = useRef<THREE.Group>(null);
 
   const pupilsRef = useRef<THREE.Mesh[]>([]);
+  const eyeMeshesRef = useRef<THREE.Mesh[]>([]);
 
   const blinkAxisRef = useRef(1);
   const horizontalAxisRef = useRef(0);
   const verticalAxisRef = useRef(1);
 
   const pupilRestPositions = useRef<THREE.Vector3[]>([]);
+  const eyeRestScales = useRef<THREE.Vector3[]>([]);
 
   const eyeWidthRef = useRef(0);
   const eyeHeightRef = useRef(0);
@@ -161,7 +166,9 @@ function MacBookModel() {
     const display = clone.getObjectByName("Object_123");
 
     let eyeGroup: THREE.Group | null = null;
+
     let pupils: THREE.Mesh[] = [];
+    let eyeMeshes: THREE.Mesh[] = [];
 
     let verticalAxis = 1;
     let horizontalAxis = 0;
@@ -229,6 +236,7 @@ function MacBookModel() {
 
         eyeGroup = result.group;
         pupils = result.pupils;
+        eyeMeshes = result.eyeMeshes;
 
         eyeWidth = result.eyeWidth;
         eyeHeight = result.eyeHeight;
@@ -255,6 +263,7 @@ function MacBookModel() {
       object: clone,
       eyeGroup,
       pupils,
+      eyeMeshes,
       horizontalAxis,
       verticalAxis,
       eyeWidth,
@@ -264,7 +273,9 @@ function MacBookModel() {
 
   useLayoutEffect(() => {
     eyeRef.current = model.eyeGroup;
+
     pupilsRef.current = model.pupils;
+    eyeMeshesRef.current = model.eyeMeshes;
 
     blinkAxisRef.current = model.verticalAxis;
 
@@ -278,10 +289,17 @@ function MacBookModel() {
       (pupil) => pupil.position.clone()
     );
 
+    eyeRestScales.current = model.eyeMeshes.map(
+      (eye) => eye.scale.clone()
+    );
+
     return () => {
       eyeRef.current = null;
       pupilsRef.current = [];
+      eyeMeshesRef.current = [];
+
       pupilRestPositions.current = [];
+      eyeRestScales.current = [];
     };
   }, [model]);
 
@@ -309,10 +327,11 @@ function MacBookModel() {
 
     const eyes = eyeRef.current;
     const pupils = pupilsRef.current;
+    const eyeMeshes = eyeMeshesRef.current;
 
     if (!eyes || pupils.length === 0) return;
 
-    // Natural blinking
+    // 1. BLINKING
     const time = state.clock.elapsedTime;
     const blinkCycle = time % 5.2;
 
@@ -329,7 +348,55 @@ function MacBookModel() {
       1 - blink * 0.92
     );
 
-    // Calculate safe pupil travel from actual eye geometry.
+    // 2. CURIOSITY
+    // The closer the cursor gets to the centre,
+    // the more both eyes gently widen.
+
+    const pointerDistance = Math.sqrt(
+      state.pointer.x * state.pointer.x +
+      state.pointer.y * state.pointer.y
+    );
+
+    const curiosity = THREE.MathUtils.smoothstep(
+      pointerDistance,
+      0.85,
+      0.15
+    );
+
+    const curiosityAmount = 0.12 * curiosity;
+
+    eyeMeshes.forEach((eye, index) => {
+      const restScale = eyeRestScales.current[index];
+
+      if (!restScale) return;
+
+      const targetScale = restScale.clone();
+
+      // Both eyes widen equally.
+      setAxis(
+        targetScale,
+        verticalAxisRef.current,
+        restScale.getComponent(verticalAxisRef.current) *
+          (1 + curiosityAmount)
+      );
+
+      // Very subtle horizontal expansion.
+      setAxis(
+        targetScale,
+        horizontalAxisRef.current,
+        restScale.getComponent(horizontalAxisRef.current) *
+          (1 + curiosityAmount * 0.25)
+      );
+
+      eye.scale.lerp(
+        targetScale,
+        1 - Math.exp(-delta * 4)
+      );
+    });
+
+    // 3. PUPIL MOVEMENT
+    // Keep pupils safely inside their eye shapes.
+
     const eyeWidth = eyeWidthRef.current;
     const eyeHeight = eyeHeightRef.current;
 
@@ -370,7 +437,7 @@ function MacBookModel() {
       );
     });
 
-    // Subtle eye response
+    // 4. SUBTLE EYE RESPONSE
     eyes.rotation.x = THREE.MathUtils.damp(
       eyes.rotation.x,
       state.pointer.y * 0.025,
