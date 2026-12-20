@@ -10,19 +10,19 @@ export type Project = {
   body: string[];
 };
 
-// Placeholder projects, swap these for real ones later
 export const PROJECTS: Project[] = [
   {
     slug: "ledgerline-api",
     title: "Ledgerline API",
-    words: ["Ledgerline API"],
+    words: ["Ledgerline", "API"],
     year: "2026",
     role: "Backend engineering",
-    stack: ["Python", "FastAPI", "PostgreSQL"],
-    summary: "A ledger service that keeps every balance provably correct.",
+    stack: ["Python", "FastAPI", "SQLAlchemy Async", "Alembic", "PostgreSQL", "uv"],
+    summary:
+      "Double-entry financial ledger service with integer minor-unit balances, zero-sum validation, and append-only audit trails.",
     body: [
-      "Placeholder text. Describe the problem this project solved, who it was for, and why it was hard.",
-      "Placeholder text. Walk through the approach: the data model, the endpoints, and the decisions you would defend.",
+      "Built to guarantee balance correctness under concurrent writes without floating-point rounding drift, enforcing double-entry postings in BigInteger minor units and idempotency keys across every mutation.",
+      "Uses deterministic row-level locking, explicit reversal workflows, and Alembic migrations so every balance state and audit entry can be reconstructed and defended.",
     ],
   },
   {
@@ -32,37 +32,40 @@ export const PROJECTS: Project[] = [
     block: true,
     year: "2026",
     role: "AI engineering",
-    stack: ["Python", "LLM APIs", "Vector search"],
-    summary: "An assistant that answers questions from a company's own documents.",
+    stack: ["Python", "FastAPI", "pgvector", "SQLAlchemy Async", "Alembic", "PostgreSQL"],
+    summary:
+      "Document RAG and grounded Q&A service with SHA-256 ingestion, vector retrieval, inline citations, and refusal guards.",
     body: [
-      "Placeholder text. Describe the problem this project solved, who it was for, and why it was hard.",
-      "Placeholder text. Explain how retrieval, prompts and evaluation fit together.",
+      "Addresses ungrounded LLM answers over internal docs by pairing idempotent SHA-256 ingestion with heading-aware chunking that preserves exact character spans and metadata filters.",
+      "Retrieves context via pgvector cosine distance, attaches inline citations to answers, and abstains explicitly when evidence is missing.",
     ],
   },
   {
-    slug: "atlas-pipeline",
-    title: "Atlas Pipeline",
-    words: ["Atlas Pipeline"],
-    year: "2025",
-    role: "Data engineering",
-    stack: ["Python", "Airflow", "Docker"],
-    summary: "A scheduled pipeline that cleans and merges data from many sources.",
+    slug: "taskforge",
+    title: "TaskForge",
+    words: ["Task", "Forge"],
+    year: "2026",
+    role: "Backend & AI systems engineering",
+    stack: ["Python", "FastAPI", "SQLAlchemy Async", "Alembic", "PostgreSQL", "uv"],
+    summary:
+      "Asynchronous workflow and tool-calling orchestrator with idempotent jobs, backoff retries, and dead-letter queue replay.",
     body: [
-      "Placeholder text. Describe the problem this project solved, who it was for, and why it was hard.",
-      "Placeholder text. Cover scheduling, failure handling and how you knew the data was right.",
+      "Coordinates multi-step tool execution reliably by deduplicating submissions with unique idempotency keys and tracking job and step states in PostgreSQL.",
+      "Claims due work using FOR UPDATE SKIP LOCKED, schedules exponential backoff on transient failures, and routes exhausted jobs to a dead-letter queue with manual replay.",
     ],
   },
   {
-    slug: "taskboard",
-    title: "Taskboard",
-    words: ["Taskboard"],
-    year: "2025",
-    role: "Full-stack engineering",
-    stack: ["FastAPI", "PostgreSQL", "Docker", "Pytest"],
-    summary: "A Trello-style task app built to learn backend engineering end to end.",
+    slug: "sentinel-auth",
+    title: "Sentinel Auth",
+    words: ["Sentinel", "Auth"],
+    year: "2026",
+    role: "Backend & security engineering",
+    stack: ["Python", "FastAPI", "SQLAlchemy Async", "Alembic", "PostgreSQL", "uv"],
+    summary:
+      "Identity, hierarchical RBAC, hashed scoped API keys, and PostgreSQL row-locked rate-limiting gateway.",
     body: [
-      "Placeholder text. Describe the problem this project solved, who it was for, and why it was hard.",
-      "Placeholder text. Talk about the schema, migrations, tests and deployment.",
+      "Centralizes access control across viewer, operator, and admin roles while keeping credentials safe via scrypt password hashing, HMAC-signed bearer tokens, and SHA-256 API key digests with revocation.",
+      "Enforces per-subject rate limits inside row-locked database buckets on POST /v1/auth/authorize, returning HTTP 429 with Retry-After headers when quotas are exhausted.",
     ],
   },
 ];

@@ -5,6 +5,7 @@ import "./globals.css";
 import SmoothScroll from "./components/SmoothScroll";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import FooterGate from "./components/FooterGate";
 import PageTransition from "./components/PageTransition";
 
 // Swap this for your own domain once you have one
@@ -66,7 +67,9 @@ export default function RootLayout({
         <SmoothScroll>
           <Header />
           {children}
-          <Footer />
+          <FooterGate>
+            <Footer />
+          </FooterGate>
           <PageTransition />
         </SmoothScroll>
       </body>

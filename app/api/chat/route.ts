@@ -2,9 +2,10 @@ import { SYSTEM_PROMPT } from "../../lib/assistant";
 
 export const maxDuration = 30;
 
-// Check console.groq.com/docs/models for current names if this one is rejected.
+// Set GROQ_MODEL in .env.local (and in Vercel) to switch models without
+// touching code. Check console.groq.com/docs/models for current names.
 // "openai/gpt-oss-120b" gives better answers but has tighter free limits.
-const MODEL = "llama-3.1-8b-instant";
+const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
 const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 const MAX_MESSAGES = 8; // how much of the conversation is sent
 const MAX_CHARS = 600; // per message
@@ -73,6 +74,10 @@ export async function POST(req: Request) {
     return fail("Invalid request.", 400);
   }
 
+  // "gpt-oss" models think before answering, and that thinking uses up the
+  // token limit. Asking for low effort keeps the thinking short.
+  const isReasoningModel = MODEL.includes("gpt-oss");
+
   // Ask Groq for a streamed answer
   let upstream: Response;
   try {
@@ -85,8 +90,9 @@ export async function POST(req: Request) {
       body: JSON.stringify({
         model: MODEL,
         stream: true,
-        max_completion_tokens: 400,
+        max_completion_tokens: isReasoningModel ? 800 : 400,
         temperature: 0.3,
+        ...(isReasoningModel ? { reasoning_effort: "low" } : {}),
         messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
       }),
       signal: AbortSignal.timeout(25000),
