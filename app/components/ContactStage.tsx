@@ -57,7 +57,23 @@ function setMood(mood: Mood) {
 
 /* Remove characters a voice would read out loud ("asterisk asterisk") */
 function cleanForSpeech(text: string) {
-  return text.replace(/[*_#`>~]/g, "").replace(/\s+/g, " ").trim();
+  return text
+    .replace(/\s-\s(?=\*\*)/g, ". ")
+    .replace(/[*_#`>~•]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/* The AI sometimes answers in Markdown (**bold**, "- " bullets). We show
+   plain text, so turn bullets into line breaks and drop the symbols. */
+function cleanForDisplay(text: string) {
+  return text
+    .replace(/\s-\s(?=\*\*)/g, "\n• ") // inline " - **Name**" becomes a new bullet
+    .replace(/\*\*/g, "")
+    .replace(/`/g, "")
+    .replace(/^\s*#+\s*/gm, "")
+    .replace(/^\s*[-*]\s+/gm, "• ")
+    .trim();
 }
 
 /* ------------------------------------------------------------------ */
@@ -204,7 +220,8 @@ const SPEAKER =
   "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z";
 
 /* One line of the transcript. It fades/slides in, then blurs when it
-   becomes the "previous" line. Same element, so CSS can animate the change. */
+   becomes the "previous" line. Same element, so CSS can animate the change.
+   On phones the previous line is hidden: the white sheet shows one line. */
 function Line({ line, active }: { line: LineData; active: boolean }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -216,14 +233,14 @@ function Line({ line, active }: { line: LineData; active: boolean }) {
     ? "translate-y-3 opacity-0"
     : active
       ? "translate-y-0 opacity-100"
-      : "-translate-y-1 opacity-35 blur-[3px]";
+      : "-translate-y-1 opacity-35 blur-[3px] max-lg:hidden";
   const voice =
     line.from === "you" ? "text-[#0047ab] italic" : "text-[#15130f]";
 
   return (
     <p
       aria-hidden={!active}
-      className={`text-lg leading-snug transition-[opacity,filter,transform] duration-700 ease-out motion-reduce:transition-none lg:text-[22px] ${voice} ${state}`}
+      className={`whitespace-pre-line text-xl leading-snug transition-[opacity,filter,transform] duration-700 ease-out motion-reduce:transition-none lg:text-[22px] ${voice} ${state}`}
     >
       {line.text}
     </p>
@@ -231,7 +248,7 @@ function Line({ line, active }: { line: LineData; active: boolean }) {
 }
 
 const pill =
-  "rounded-full bg-white px-4 py-2 text-[13px] font-medium text-[#15130f] shadow-[0_1px_2px_rgba(0,0,0,0.08),0_8px_18px_-8px_rgba(0,0,0,0.25)] transition duration-200 hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0047ab] motion-reduce:transition-none";
+  "rounded-full bg-[#15130f] px-4 py-2 text-sm font-medium text-white transition duration-200 hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0047ab] motion-reduce:transition-none lg:bg-white lg:text-[13px] lg:text-[#15130f] lg:shadow-[0_1px_2px_rgba(0,0,0,0.08),0_8px_18px_-8px_rgba(0,0,0,0.25)]";
 
 /* ------------------------------------------------------------------ */
 /* The page                                                             */
@@ -262,6 +279,7 @@ export default function ContactStage() {
   const busyRef = useRef(false);
   const historyRef = useRef<ChatTurn[]>([]);
   const finishRef = useRef<(() => void) | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const go = useCallback((next: Phase) => {
     phaseRef.current = next;
@@ -294,8 +312,15 @@ export default function ContactStage() {
 
   const addLine = useCallback((from: LineData["from"], text: string) => {
     const id = nextId.current++;
-    setLines((prev) => [...prev.slice(-5), { id, from, text }]);
+    const shownText = cleanForDisplay(text);
+    setLines((prev) => [...prev.slice(-5), { id, from, text: shownText }]);
   }, []);
+
+  /* A new line starts at the top of the sheet, so long replies read
+     from the beginning and can be scrolled */
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [lines]);
 
   /* Show a line from Grace and say it out loud. If there's a recording,
      play it; otherwise (or if it fails) use the browser voice. The promise
@@ -509,9 +534,10 @@ export default function ContactStage() {
         }}
       />
 
-      {/* The laptop: top half on phones, right of the HUD on desktop */}
+      {/* The laptop: the top half on phones (above the white sheet),
+          right of the HUD on desktop */}
       <LaptopScene
-        className="absolute inset-x-0 top-16 h-[40%] lg:inset-x-auto lg:bottom-0 lg:left-[26%] lg:right-0 lg:top-auto lg:h-[72%]"
+        className="absolute inset-x-0 top-14 h-[calc(50dvh-3.5rem)] lg:inset-x-auto lg:bottom-0 lg:left-[26%] lg:right-0 lg:top-auto lg:h-[72%]"
         phase={phase}
         onLoaded={() => setLoaded(true)}
         onStart={start}
@@ -529,20 +555,28 @@ export default function ContactStage() {
         </button>
       )}
 
-      {/* Left HUD */}
-      <div className="absolute inset-x-5 bottom-24 z-10 flex flex-col gap-5 lg:inset-x-auto lg:bottom-auto lg:left-12 lg:top-1/2 lg:w-[360px] lg:-translate-y-1/2">
+      {/* HUD: a white sheet on phones, floating text on desktop */}
+      <div className="absolute inset-x-0 bottom-0 z-10 flex h-[50dvh] flex-col gap-4 rounded-t-[20px] bg-white px-5 pb-5 pt-6 lg:inset-x-auto lg:bottom-auto lg:left-12 lg:top-1/2 lg:h-auto lg:w-[360px] lg:-translate-y-1/2 lg:gap-5 lg:rounded-none lg:bg-transparent lg:p-0">
+        {/* Phones only, before the laptop is tapped */}
+        {!started && (
+          <p className="text-xl leading-snug lg:hidden">
+            Tap the laptop to wake Grace.
+          </p>
+        )}
+
         {/* Hidden until the laptop is clicked */}
         <div
           aria-hidden={!started}
-          className={`flex flex-col gap-5 transition-[opacity,transform] duration-700 delay-300 motion-reduce:transition-none ${
+          className={`flex min-h-0 flex-1 flex-col gap-4 transition-[opacity,transform] duration-700 delay-300 motion-reduce:transition-none lg:flex-none lg:gap-5 ${
             started
               ? "translate-y-0 opacity-100"
               : "pointer-events-none translate-y-3 opacity-0"
           }`}
         >
           <div
+            ref={scrollRef}
             aria-live="polite"
-            className="flex min-h-[7.5rem] flex-col justify-end gap-3 lg:min-h-[10rem]"
+            className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto lg:min-h-[10rem] lg:flex-none lg:justify-end lg:overflow-visible"
           >
             {visible.map((line, i) => (
               <Line
@@ -553,7 +587,7 @@ export default function ContactStage() {
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 flex-wrap gap-2">
             {QUICK_PROMPTS.map((prompt) => (
               <button
                 key={prompt}
@@ -567,7 +601,10 @@ export default function ContactStage() {
             ))}
           </div>
 
-          <form onSubmit={onSubmit} className="flex items-center gap-2">
+          <form
+            onSubmit={onSubmit}
+            className="flex shrink-0 items-center gap-2"
+          >
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -575,7 +612,7 @@ export default function ContactStage() {
               disabled={busy || !started}
               placeholder="Ask Grace anything…"
               aria-label="Ask Grace a question"
-              className="h-11 min-w-0 flex-1 rounded-full bg-white/70 px-4 text-sm text-[#15130f] placeholder:text-[#15130f]/45 backdrop-blur focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0047ab] disabled:opacity-60"
+              className="h-11 min-w-0 flex-1 rounded-full bg-[#f1efeb] px-4 text-sm text-[#15130f] placeholder:text-[#15130f]/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0047ab] disabled:opacity-60 lg:bg-white/70 lg:backdrop-blur"
             />
             <button
               type="submit"
@@ -591,14 +628,15 @@ export default function ContactStage() {
           </form>
         </div>
 
-        {/* Always visible, even before starting */}
+        {/* Always visible, even before starting. On phones it sits in the
+            same row as the replay button (hence the left margin). */}
         <button
           type="button"
           onClick={copyEmail}
-          className="flex w-fit items-center gap-2 rounded-full bg-white/45 px-4 py-2 text-[13px] text-[#15130f]/80 backdrop-blur transition hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0047ab] motion-reduce:transition-none"
+          className="mb-1 ml-14 flex w-fit shrink-0 items-center gap-2 rounded-full border border-[#15130f]/20 px-4 py-2 text-[13px] text-[#15130f]/80 transition hover:bg-[#f1efeb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0047ab] motion-reduce:transition-none lg:mb-0 lg:ml-0 lg:border-0 lg:bg-white/45 lg:backdrop-blur lg:hover:bg-white/70"
         >
           <span>
-            Write me:{" "}
+            <span className="max-sm:hidden">Write me: </span>
             <span className="font-medium text-[#15130f]">{EMAIL}</span>
           </span>
           <Icon size={14}>
@@ -631,11 +669,11 @@ export default function ContactStage() {
         </Icon>
       </button>
 
-      {/* Bottom-right: voice on / muted */}
+      {/* Voice on / muted: on phones it docks on the stage, just above the sheet */}
       <div
         role="group"
         aria-label="Grace’s voice"
-        className="absolute bottom-5 right-5 z-10 flex flex-col gap-1 rounded-full bg-white p-1 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.3)] lg:bottom-8 lg:right-12"
+        className="absolute bottom-[calc(50dvh+1.25rem)] right-5 z-10 flex flex-col gap-1 rounded-full bg-white p-1 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.3)] lg:bottom-8 lg:right-12"
       >
         <button
           type="button"
