@@ -6,11 +6,15 @@ import { prefersReducedMotion } from "../lib/motion";
 
 // The loop: each video plays once, then the next one fades in.
 // After the last one, it starts again from the first.
-const VIDEOS = ["/videos/loop-1.mp4", "/videos/loop-2.mp4", "/videos/loop-3.mp4"];
+// Each video has a poster: a still frame shown while the video loads.
+const VIDEOS = [
+  { src: "/videos/loop-1.mp4", poster: "/videos/loop-1.jpg" },
+  { src: "/videos/loop-2.mp4", poster: "/videos/loop-2.jpg" },
+  { src: "/videos/loop-3.mp4", poster: "/videos/loop-3.jpg" },
+];
 
 // Placeholder copy, change these freely
 const LINES = ["Backend & AI", "built like art."];
-const TAGS = "API / AI / ART";
 
 // Parallax strength: 0 turns it off, around 8 is subtle, 24 is strong
 const DRIFT = 16;
@@ -106,20 +110,27 @@ export default function Hero() {
     return () => window.clearTimeout(id);
   }, [active, started]);
 
+  // Only the video on screen loads at first. The next one starts loading
+  // once the loop is running, and the rest wait their turn.
+  const next = (active + 1) % VIDEOS.length;
+  const preloadFor = (i: number): "auto" | "none" =>
+    i === active || (started && i === next) ? "auto" : "none";
+
   return (
     <section ref={root} className="relative h-svh w-full overflow-hidden bg-black">
       {/* taller than the section so there is room to drift */}
       <div data-parallax className="absolute inset-x-0 top-0 h-[120%]">
-        {VIDEOS.map((src, i) => (
+        {VIDEOS.map(({ src, poster }, i) => (
           <video
             key={src}
             ref={(el) => {
               videos.current[i] = el;
             }}
             src={src}
+            poster={poster}
             muted
             playsInline
-            preload={i === active || i === (active + 1) % VIDEOS.length ? "auto" : "metadata"}
+            preload={preloadFor(i)}
             onEnded={() => setActive((a) => (a === i ? (a + 1) % VIDEOS.length : a))}
             onError={(e) =>
               console.warn("Video failed to load:", src, "error code", e.currentTarget.error?.code)
@@ -143,14 +154,9 @@ export default function Hero() {
         className="absolute inset-x-0 bottom-0 z-10 px-6 pb-8 md:px-10 md:pb-12"
       >
         <h1 className="font-display text-[clamp(3rem,10vw,9rem)] font-normal leading-[0.9] tracking-tight text-white">
-          {LINES.map((line, i) => (
+          {LINES.map((line) => (
             <span key={line} className="block overflow-hidden pb-[0.1em]">
               <span data-line className="block">
-                {i === 0 && (
-                  <span className="mr-4 hidden border border-white/80 px-2 py-1 align-middle font-sans text-xs tracking-widest md:inline-block">
-                    {TAGS}
-                  </span>
-                )}
                 {line}
               </span>
             </span>
