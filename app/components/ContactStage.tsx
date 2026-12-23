@@ -221,7 +221,7 @@ const SPEAKER =
 
 /* One line of the transcript. It fades/slides in, then blurs when it
    becomes the "previous" line. Same element, so CSS can animate the change.
-   On phones the previous line is hidden: the white sheet shows one line. */
+   On phones the previous line is hidden: the sheet shows one line. */
 function Line({ line, active }: { line: LineData; active: boolean }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -534,7 +534,7 @@ export default function ContactStage() {
         }}
       />
 
-      {/* The laptop: the top half on phones (above the white sheet),
+      {/* The laptop: the top half on phones (above the sheet),
           right of the HUD on desktop */}
       <LaptopScene
         className="absolute inset-x-0 top-14 h-[calc(50dvh-3.5rem)] lg:inset-x-auto lg:bottom-0 lg:left-[26%] lg:right-0 lg:top-auto lg:h-[72%]"
@@ -555,8 +555,8 @@ export default function ContactStage() {
         </button>
       )}
 
-      {/* HUD: a white sheet on phones, floating text on desktop */}
-      <div className="absolute inset-x-0 bottom-0 z-10 flex h-[50dvh] flex-col gap-4 rounded-t-[20px] bg-white px-5 pb-5 pt-6 lg:inset-x-auto lg:bottom-auto lg:left-12 lg:top-1/2 lg:h-auto lg:w-[360px] lg:-translate-y-1/2 lg:gap-5 lg:rounded-none lg:bg-transparent lg:p-0">
+      {/* HUD: a soft grey sheet on phones, floating text on desktop */}
+      <div className="absolute inset-x-0 bottom-0 z-10 flex h-[50dvh] flex-col gap-4 rounded-t-[20px] bg-[#e9e5df] px-5 pb-5 pt-6 lg:inset-x-auto lg:bottom-auto lg:left-12 lg:top-1/2 lg:h-auto lg:w-[360px] lg:-translate-y-1/2 lg:gap-5 lg:rounded-none lg:bg-transparent lg:p-0">
         {/* Phones only, before the laptop is tapped */}
         {!started && (
           <p className="text-xl leading-snug lg:hidden">
@@ -610,9 +610,9 @@ export default function ContactStage() {
               onChange={(e) => setDraft(e.target.value)}
               maxLength={400}
               disabled={busy || !started}
-              placeholder="Ask Grace anything…"
+              placeholder="Ask about the work or AI…"
               aria-label="Ask Grace a question"
-              className="h-11 min-w-0 flex-1 rounded-full bg-[#f1efeb] px-4 text-sm text-[#15130f] placeholder:text-[#15130f]/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0047ab] disabled:opacity-60 lg:bg-white/70 lg:backdrop-blur"
+              className="h-11 min-w-0 flex-1 rounded-full bg-[#f4f2ee] px-4 text-sm text-[#15130f] placeholder:text-[#15130f]/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0047ab] disabled:opacity-60 lg:bg-white/70 lg:backdrop-blur"
             />
             <button
               type="submit"
@@ -633,7 +633,7 @@ export default function ContactStage() {
         <button
           type="button"
           onClick={copyEmail}
-          className="mb-1 ml-14 flex w-fit shrink-0 items-center gap-2 rounded-full border border-[#15130f]/20 px-4 py-2 text-[13px] text-[#15130f]/80 transition hover:bg-[#f1efeb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0047ab] motion-reduce:transition-none lg:mb-0 lg:ml-0 lg:border-0 lg:bg-white/45 lg:backdrop-blur lg:hover:bg-white/70"
+          className="mb-1 ml-14 flex w-fit shrink-0 items-center gap-2 rounded-full border border-[#15130f]/20 px-4 py-2 text-[13px] text-[#15130f]/80 transition hover:bg-[#f4f2ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0047ab] motion-reduce:transition-none lg:mb-0 lg:ml-0 lg:border-0 lg:bg-white/45 lg:backdrop-blur lg:hover:bg-white/70"
         >
           <span>
             <span className="max-sm:hidden">Write me: </span>
